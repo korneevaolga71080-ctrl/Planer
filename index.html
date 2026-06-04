@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weekly Planner</title>
+    <!-- PWA -->
+    <meta name="theme-color" content="#0F1115">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Planner">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="apple-touch-icon" href="./icons/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="top-bar glass-card">
+        <div class="week-heading">
+          <span class="eyebrow">Неделя</span>
+          <h1 id="weekRange">Загрузка...</h1>
+        </div>
+
+        <div class="actions">
+          <button
+            class="icon-button icon-button-primary"
+            id="createTaskButton"
+            type="button"
+            aria-label="Создать задачу"
+          >
+            +
+          </button>
+          <button class="icon-button glass-card" type="button" aria-label="Настройки">
+            <span aria-hidden="true">⚙</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="week-grid" id="weekGrid" aria-label="Сетка недели"></section>
+    </main>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Модалка подтверждения для повторяющихся задач -->
+    <div class="modal-backdrop" id="recurrenceModal" aria-hidden="true">
+      <section class="task-modal glass-card" style="max-width:360px" role="dialog" aria-modal="true">
+        <div class="modal-header">
+          <h2>Серия задач</h2>
+        </div>
+        <p style="color:rgba(255,255,255,.7);font-size:14px;line-height:1.5;margin-bottom:20px">
+          Эта задача — часть повторяющейся серии. Что изменить?
+        </p>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="secondary-button" id="recChoiceThis" type="button" style="width:100%">Только эту задачу</button>
+          <button class="primary-button"   id="recChoiceFuture" type="button" style="width:100%">Эту и все будущие</button>
+          <button class="secondary-button" id="recChoiceCancel" type="button"
+            style="width:100%;background:transparent;opacity:.6">Отмена</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="taskModal" aria-hidden="true">
+      <section class="task-modal glass-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-header">
+          <h2 id="modalTitle">Новая задача</h2>
+          <button class="modal-close" id="closeModalButton" type="button" aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+
+        <form class="task-form" id="taskForm">
+          <input id="taskId" type="hidden" />
+
+          <label class="field">
+            <span>Название</span>
+            <input id="taskTitle" name="title" type="text" maxlength="80" required autocomplete="off" />
+          </label>
+
+          <label class="field">
+            <span>Описание</span>
+            <textarea id="taskDescription" name="description" rows="3" maxlength="240"></textarea>
+          </label>
+
+          <div class="form-row">
+            <label class="field">
+              <span>Дата</span>
+              <input id="taskDate" name="date" type="date" required />
+            </label>
+
+            <label class="field">
+              <span>Время</span>
+              <input id="taskTime" name="time" type="time" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Приоритет</span>
+            <select id="taskPriority" name="priority">
+              <option value="high">High</option>
+              <option value="medium" selected>Medium</option>
+              <option value="low">Low</option>
+            </select>
+          </label>
+
+          <!-- Recurrence — скрывается при редактировании существующей задачи -->
+          <div id="recurrenceGroup">
+            <label class="field">
+              <span>Повторение</span>
+              <select id="taskRecurrence" name="recurrence">
+                <option value="none">Без повторения</option>
+                <option value="daily">Ежедневно</option>
+                <option value="weekdays">По будням (Пн–Пт)</option>
+                <option value="weekly">Каждую неделю</option>
+                <option value="custom">Каждые N дней…</option>
+              </select>
+            </label>
+            <label class="field" id="recurrenceIntervalField" style="display:none">
+              <span>Интервал (дней)</span>
+              <input id="taskRecurrenceInterval" name="recurrenceInterval" type="number" min="2" max="365" value="2" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Напоминание</span>
+            <select id="taskReminder" name="reminder">
+              <option value="none">Без напоминания</option>
+              <option value="at_time">В момент начала</option>
+              <option value="5min">За 5 минут</option>
+              <option value="15min">За 15 минут</option>
+              <option value="30min">За 30 минут</option>
+              <option value="60min">За 1 час</option>
+            </select>
+          </label>
+
+          <div class="modal-actions">
+            <button class="danger-button" id="deleteTaskButton" type="button">Удалить</button>
+            <button class="secondary-button" id="cancelTaskButton" type="button">Отмена</button>
+            <button class="primary-button" type="submit">Сохранить</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <!-- IndexedDB wrapper (offline storage) -->
+    <script src="https://cdn.jsdelivr.net/npm/idb@8/build/umd.js"></script>
+    <!-- Supabase JS client (cloud sync) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <!-- Project credentials — fill in config.js before enabling sync -->
+    <script src="./config.js"></script>
+    <script src="./script.js"></script>
+
+    <!-- Service Worker registration (требует HTTPS или localhost) -->
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./service-worker.js', { scope: './' })
+            .catch(function (e) { console.warn('SW registration failed:', e); });
+        });
+      }
+    </script>
+  </body>
+</html>
